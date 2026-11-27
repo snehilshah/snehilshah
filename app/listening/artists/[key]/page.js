@@ -3,8 +3,8 @@ import { entity } from '../../_lib/goonj'
 import { routeKey } from '../../_lib/params'
 
 // Built on first visit, then cached until it's played again (Goonj names
-// what changed), or a day.
-export const revalidate = 86400
+// what changed), or an hour: its 7-day and 30-day lists move with the clock.
+export const revalidate = 3600
 
 export function generateStaticParams() {
   return []

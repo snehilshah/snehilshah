@@ -59,6 +59,11 @@ export const recent = (before, limit = 100, track) =>
   get(`/v1/recent${q({ before, limit, track })}`, track ? { revalidate: DAY, tags: [keyTag('tracks', track)] } : before ? { revalidate: DAY, tags: [] } : {})
 export const discoveries = (kind, range, limit = 50) => get(`/v1/discoveries/${kind}${q({ range, limit })}`)
 export const entity = (kind, key) => get(`/v1/${kind}/${encodeURIComponent(key)}`, { revalidate: DAY, tags: [keyTag(kind, key)] })
+// An artist's or album's own top tracks (and an artist's albums) for every
+// range at once, so its page can switch between them in place. The ranges
+// move with the clock: hourly, or sooner when it's played.
+export const entityTop = (kind, key) =>
+  get(`/v1/${kind}/${encodeURIComponent(key)}/top${q({ ranges: RANGES.map((r) => r.key).join(','), limit: 20 })}`, { revalidate: HOUR, tags: [keyTag(kind, key)] })
 
 /**
  * Public image URL for an album cover or artist photo (404 = none). size
