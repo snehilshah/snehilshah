@@ -1,4 +1,20 @@
+/* The gate is a dark studio: warm black, cream type, one red for the
+   record light. Its own palette, not the art's, so it looks the same on
+   every device and in either mode. */
 .music-gate {
+  --m-surface: #0f0d0c;
+  --m-surface-container: #171413;
+  --m-surface-container-high: #1f1a18;
+  --m-on-surface: #f3ece4;
+  --m-on-surface-variant: #a89c90;
+  --m-outline: #6c615a;
+  --m-outline-variant: #3a322e;
+  --m-primary: #ff4f3f;
+  --m-on-primary: #1c0806;
+  --m-primary-container: #5a1a12;
+  --m-on-primary-container: #ffe1dc;
+  --m-tertiary: #ffb36b;
+  color-scheme: dark;
   display: grid;
   grid-template-rows: auto 1fr;
   padding: 0 clamp(20px, 5vw, 72px);
@@ -17,6 +33,18 @@
   font-weight: 400;
   color: var(--m-on-surface-variant);
 }
+/* The on-air light: steady, with a slow breath. */
+.gate-on-air {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 10px;
+  vertical-align: 0.15em;
+  border-radius: 50%;
+  background: var(--m-primary);
+  box-shadow: 0 0 10px 1px color-mix(in oklab, var(--m-primary) 60%, transparent);
+  animation: gate-breathe 2.4s ease-in-out infinite;
+}
 .gate-main {
   display: grid;
   place-items: center;
@@ -26,18 +54,11 @@
 .gate-card {
   width: min(100%, 460px);
   padding: 44px 36px 32px;
-  border: 1px solid color-mix(in oklab, var(--m-on-surface) 16%, transparent);
-  border-radius: 28px;
-  /* Matte, not glass: a backdrop-filter over the drifting art re-blurs every
-     frame, which shimmers and costs battery. */
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklab, var(--m-surface) 82%, transparent),
-    color-mix(in oklab, var(--m-surface-container-high) 74%, transparent)
-  );
-  box-shadow:
-    0 32px 100px -40px rgb(0 0 0 / 0.35),
-    inset 0 1px 0 rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 24px;
+  /* Solid, not glass. */
+  background: var(--m-surface-container);
+  box-shadow: 0 40px 100px -40px rgb(0 0 0 / 0.8);
   /* Fade only: a sliding entrance briefly makes short pages scrollable. */
   animation: gate-arrive 320ms ease-out both;
 }
@@ -50,48 +71,67 @@
 .gate-form {
   margin-top: 32px;
 }
-.gate-form > label {
-  display: block;
+/* Day, month and year: three boxes, typed (no picker). */
+.gate-date {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gate-date-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.6fr;
+  gap: 10px;
+}
+.gate-date > legend {
+  padding: 0;
   font-size: 14px;
   color: var(--m-on-surface-variant);
   margin-bottom: 12px;
 }
-.gate-date {
+.gate-date label {
   display: flex;
-  align-items: center;
-  width: 100%;
-  gap: 12px;
-  min-height: 56px;
-  padding: 0 16px;
-  border: 1px solid color-mix(in oklab, var(--m-outline) 50%, transparent);
-  border-radius: 14px;
-  background: color-mix(in oklab, var(--m-surface) 38%, transparent);
-  text-align: left;
-  cursor: pointer;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--m-on-surface-variant);
 }
-.gate-date:hover,
-.gate-date[aria-expanded='true'] {
+.gate-date input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 8px;
+  border: 1px solid var(--m-outline-variant);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.28);
+  color: var(--m-on-surface);
+  font-size: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-align: center;
+  transition: border-color 150ms;
+}
+.gate-date input::placeholder {
+  color: var(--m-on-surface-variant);
+  opacity: 0.5;
+  font-weight: 400;
+}
+.gate-date input:hover,
+.gate-date input:focus {
   border-color: var(--m-primary);
 }
-.gate-date[data-rejected='true'] {
+.gate-date input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--m-primary);
+}
+.gate-date[data-rejected='true'] input {
   border-color: var(--m-primary);
   box-shadow: inset 0 0 0 1px var(--m-primary);
 }
-.gate-date:disabled {
+.gate-date input:disabled {
   cursor: wait;
-}
-.gate-date > svg {
-  color: var(--m-primary);
-  flex-shrink: 0;
-}
-.gate-date > span {
-  flex: 1;
-  font-size: 16px;
-}
-.gate-date .placeholder {
-  color: var(--m-on-surface-variant);
-  letter-spacing: 0.06em;
-  font-size: 13px;
 }
 .gate-feedback {
   min-height: 32px;
@@ -109,242 +149,92 @@
   gap: 12px;
   width: 100%;
   min-height: 52px;
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--m-primary);
   color: var(--m-on-primary);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition:
     opacity 180ms,
     background-color 180ms;
 }
 .gate-enter:not(:disabled):hover {
-  background: color-mix(in oklab, var(--m-primary) 90%, var(--m-on-primary));
+  background: color-mix(in oklab, var(--m-primary) 88%, white);
 }
 .gate-enter:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* The native modal lives in the top layer, so opening it never resizes the
-   card or inherits the card's animation transform. Every panel has the same
-   fixed size, so switching days, months and years never resizes or scrolls
-   the calendar. Only screens too short for it scroll, with the top bar kept
-   in view and no scrollbar drawn. */
-.gate-calendar {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  width: min(360px, calc(100vw - 32px));
-  max-width: none;
-  max-height: calc(100dvh - 32px);
-  padding: 0;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  border: 1px solid var(--m-outline-variant);
-  border-radius: 24px;
-  color: var(--m-on-surface);
-  background: var(--m-surface-container-high);
-  box-shadow: 0 24px 80px -24px rgb(0 0 0 / 0.5);
-  font-family: var(--font-product-sans), system-ui, sans-serif;
-}
-.gate-calendar::-webkit-scrollbar {
-  display: none;
-}
-.gate-calendar::backdrop {
-  background: rgb(0 0 0 / 0.42);
-}
-.gate-calendar-top {
-  flex-shrink: 0;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 12px 8px 20px;
-  background: var(--m-surface-container-high);
-}
-.gate-calendar-top h2 {
-  font-size: 15px;
-  font-weight: 500;
-}
-.gate-calendar-close,
-.gate-calendar-head > button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.gate-calendar-body {
-  padding: 0 16px 16px;
-}
-.gate-calendar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-.gate-calendar-selects {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-}
-.gate-calendar-selects > button {
-  display: flex;
-  min-width: 56px;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 40px;
-  padding: 8px 6px;
-  border-radius: 10px;
-  color: var(--m-on-surface);
-  font-size: 13px;
-  cursor: pointer;
-}
-.gate-calendar-selects > button svg {
-  flex-shrink: 0;
-  transition: transform 180ms;
-}
-.gate-calendar-selects > button[aria-expanded='true'] {
-  background: var(--m-primary-container);
-  color: var(--m-on-primary-container);
-}
-.gate-calendar-selects > button[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.gate-calendar-grid,
-.gate-calendar-choices {
-  height: 292px;
-}
-.gate-calendar-choices {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(4, 1fr);
-  gap: 8px;
-  padding: 6px;
-}
-/* 120-odd years scroll in place; faded edges show there is more. */
-.gate-calendar-choices.years {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: none;
-  grid-auto-rows: 44px;
-  align-content: start;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  /* The padding matches the fade, so the first and last rows rest unfaded. */
-  padding-block: 16px;
-  mask-image: linear-gradient(
-    transparent,
-    #000 16px,
-    #000 calc(100% - 16px),
-    transparent
-  );
-}
-.gate-calendar-choices.years::-webkit-scrollbar {
-  display: none;
-}
-.gate-calendar-choices button {
-  border-radius: 12px;
-  background: color-mix(
-    in oklab,
-    var(--m-surface-container-highest) 65%,
-    transparent
-  );
-  font-size: 14px;
-  cursor: pointer;
-}
-.gate-calendar-choices button[aria-pressed='true'] {
-  background: var(--m-primary);
-  color: var(--m-on-primary);
-}
-.gate-calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: 28px repeat(6, 40px);
-  text-align: center;
-  gap: 4px 0;
-}
-.gate-weekday {
-  font-size: 11px;
-  line-height: 16px;
-  padding: 4px 0 8px;
-  color: var(--m-on-surface-variant);
-}
-.gate-calendar-grid button,
-.gate-calendar-empty {
-  height: 40px;
-}
-.gate-calendar-grid button {
-  border-radius: 50%;
-  font-size: 14px;
-  cursor: pointer;
-}
-.gate-calendar button:not(:disabled):hover {
-  background: color-mix(in oklab, var(--m-primary) 16%, transparent);
-}
-.gate-calendar-grid button[aria-pressed='true'] {
-  background: var(--m-primary);
-  color: var(--m-on-primary);
-}
-.gate-calendar-grid button[aria-current='date'] {
-  box-shadow: inset 0 0 0 1px var(--m-outline);
-}
-.gate-calendar button:disabled {
   opacity: 0.3;
   cursor: default;
 }
-.gate-backdrop > .art {
-  opacity: 0.8;
-  animation: gate-drift 32s ease-in-out infinite alternate;
+
+/* The room behind the card: one warm spotlight from above, and a level
+   meter along the floor. Each meter column is lit segments (green-ish cream,
+   then amber, then red at the top, as on a desk); a cover slides over the
+   top of it to the column's level, leaving the unlit segments faint. */
+.gate-stage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--m-surface);
 }
-/* Blur once on their own layers; the drift then only moves them. */
-.gate-backdrop > .art,
-.gate-glow {
-  will-change: transform;
-}
-.gate-backdrop > .scrim {
-  background: color-mix(in oklab, var(--m-surface) 50%, transparent);
-}
-.gate-glow {
+.gate-spot {
   position: absolute;
-  inset: -25%;
-  background:
-    radial-gradient(
-      ellipse at 22% 35%,
-      color-mix(in oklab, var(--m-tertiary) 35%, transparent),
-      transparent 48%
-    ),
-    radial-gradient(
-      ellipse at 78% 70%,
-      color-mix(in oklab, var(--m-primary) 45%, transparent),
-      transparent 50%
-    );
-  filter: blur(50px);
-  animation: gate-drift 24s ease-in-out infinite alternate-reverse;
+  inset: -10% 0 auto;
+  height: 90vh;
+  background: radial-gradient(ellipse 55% 60% at 50% 0%, rgb(255 179 107 / 0.13), transparent 72%);
+}
+.gate-meter {
+  position: absolute;
+  inset: auto 0 0;
+  height: 26vh;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 0 12px;
+  opacity: 0.38;
+  mask-image: linear-gradient(to top, #000 35%, transparent);
+}
+.gate-meter > i {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: linear-gradient(to top, #cfc4b4 0 55%, var(--m-tertiary) 55% 80%, var(--m-primary) 80%);
+  /* Segments: 6px lit, 4px gap. */
+  mask-image: repeating-linear-gradient(to top, #000 0 6px, transparent 6px 10px);
+}
+.gate-meter > i::before {
+  content: '';
+  position: absolute;
+  /* A pixel past each side, so no sliver of lit edge shows at any width. */
+  inset: 0 -1px;
+  background: rgb(15 13 12 / 0.9);
+  transform-origin: top;
+  transform: scaleY(calc(1 - var(--level)));
+  animation: gate-level var(--speed) ease-in-out var(--delay) infinite alternate;
+}
+.gate-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .gate-spinner {
   animation: goonj-aura 1s linear infinite;
 }
-@keyframes gate-drift {
+@keyframes gate-level {
   from {
-    transform: translate(-4%, -3%) scale(1.08) rotate(-8deg);
+    transform: scaleY(0.92);
   }
   to {
-    transform: translate(5%, 4%) scale(1.18) rotate(12deg);
+    transform: scaleY(calc(1 - var(--level)));
+  }
+}
+@keyframes gate-breathe {
+  50% {
+    opacity: 0.55;
   }
 }
 @keyframes gate-arrive {
@@ -353,6 +243,10 @@
   }
 }
 @media (max-width: 480px) {
+  /* Half the columns, so each stays a column rather than a line. */
+  .gate-meter > i:nth-child(2n) {
+    display: none;
+  }
   .gate-header {
     padding: 24px 0;
   }
@@ -383,7 +277,7 @@
   .gate-form {
     margin-top: 16px;
   }
-  .gate-form > label {
+  .gate-date > legend {
     margin-bottom: 8px;
   }
   .gate-feedback {

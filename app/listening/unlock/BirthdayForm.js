@@ -2,25 +2,19 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  ArrowRight,
-  CalendarDays,
-  ChevronDown,
-  ChevronLeft,
-  CircleX,
-  ChevronRight,
-  LoaderCircle,
-  X
-} from 'lucide-react'
+import { ArrowRight, LoaderCircle } from 'lucide-react'
 
 const MONTHS = Array.from({ length: 12 }, (_, month) =>
   new Date(2000, month, 1).toLocaleString('en-GB', { month: 'long' })
 )
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 const ERRORS = {
   limited: 'A few too many guesses. Come back in 15 minutes.',
   unavailable: 'Please try again in a little while.',
   connection: 'Couldn’t connect. Try again.'
+}
+const invalid = {
+  impossible: 'That date doesn’t exist.',
+  future: 'That’s in the future.'
 }
 const iso = date =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -120,18 +114,70 @@ async function describeBrowser() {
   return info
 }
 
+// A month typed as a number (3, 03) or a name (mar, March): 1–12, or null.
+function readMonth(text) {
+  const typed = text.trim().toLowerCase()
+  if (/^\d{1,2}$/.test(typed)) {
+    const n = Number(typed)
+    return n >= 1 && n <= 12 ? n : null
+  }
+  if (!/^[a-z]+$/.test(typed)) return null
+  const hits = MONTHS.filter(name => name.toLowerCase().startsWith(typed))
+  return hits.length === 1 ? MONTHS.indexOf(hits[0]) + 1 : null
+}
+
+// The date the boxes spell: { date } once all three are in, { problem } if
+// that's no date (or not yet one), {} while still typing.
+function readDate({ day, month, year }) {
+  if (!day || !month || year.length < 4) return {}
+  const m = readMonth(month)
+  const d = Number(day)
+  const date = new Date(Number(year), (m || 1) - 1, d)
+  if (!m || date.getDate() !== d || Number(year) < 1900)
+    return { problem: 'impossible' }
+  if (date > new Date()) return { problem: 'future' }
+  return { date }
+}
+
+// "12/03/1999", "12 March 1999" or "1999-03-12" as [day, month, year].
+function splitDate(text) {
+  const value = text.trim()
+  const isoDate = /^(\d{4})\D(\d{1,2})\D(\d{1,2})$/.exec(value)
+  if (isoDate) return [isoDate[3], isoDate[2], isoDate[1]]
+  const parts = /^(\d{1,2})\W+([a-z]+|\d{1,2})\W+(\d{4})$/i.exec(value)
+  return parts ? parts.slice(1) : null
+}
+
+const FIELDS = [
+  { key: 'day', label: 'Day', placeholder: 'DD', max: 2 },
+  { key: 'month', label: 'Month', placeholder: 'MM', max: 9 },
+  { key: 'year', label: 'Year', placeholder: 'YYYY', max: 4 }
+]
+
+// Whether a box has enough to move on to the next one.
+function filled(key, value) {
+  if (key === 'day') return value.length === 2 || /^[4-9]$/.test(value)
+  if (key === 'month')
+    return /^\d/.test(value)
+      ? value.length === 2 || /^[2-9]$/.test(value)
+      : readMonth(value) !== null
+  return false
+}
+
 export function BirthdayForm({ next, initialError }) {
   const router = useRouter()
   const [, startNavigation] = useTransition()
-  const [selected, setSelected] = useState(null)
-  const [open, setOpen] = useState(false)
+  const [parts, setParts] = useState({ day: '', month: '', year: '' })
+  const [focused, setFocused] = useState(null)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState(initialError)
   const [attempt, setAttempt] = useState(0)
   const formRef = useRef(null)
+  const boxes = useRef({})
   const report = useRef(null)
   const loadedAt = useRef(0)
   const guesses = useRef([])
+  const { date: selected, problem } = readDate(parts)
   const error = ERRORS[failure]
 
   useEffect(() => {
@@ -143,17 +189,72 @@ export function BirthdayForm({ next, initialError }) {
       firstSeen: seen.first,
       visits: seen.visits
     }))
+    // Straight into the first box with a keyboard; on touch, wait for a tap
+    // rather than throwing the keyboard up over the page.
+    if (matchMedia('(pointer: fine)').matches)
+      boxes.current.day?.focus({ preventScroll: true })
     // A browser back navigation can restore this form from the page cache.
     const resetPending = () => setPending(false)
     window.addEventListener('pageshow', resetPending)
     return () => window.removeEventListener('pageshow', resetPending)
   }, [])
 
+  function update(key, raw) {
+    const value =
+      key === 'month' && /^[a-z]/i.test(raw)
+        ? raw.replace(/[^a-z]/gi, '').slice(0, 9)
+        : raw.replace(/\D/g, '').slice(0, key === 'year' ? 4 : 2)
+    setParts(current => ({ ...current, [key]: value }))
+    setFailure(null)
+    const at = FIELDS.findIndex(f => f.key === key)
+    if (filled(key, value)) boxes.current[FIELDS[at + 1]?.key]?.focus()
+  }
+
+  function paste(event) {
+    const split = splitDate(event.clipboardData.getData('text'))
+    if (!split) return
+    event.preventDefault()
+    const [day, month, year] = split
+    setParts({ day: day.padStart(2, '0'), month, year })
+    setFailure(null)
+    boxes.current.year?.focus()
+  }
+
+  function keyDown(event, key) {
+    const at = FIELDS.findIndex(f => f.key === key)
+    const box = event.currentTarget
+    const atStart = box.selectionStart === 0 && box.selectionEnd === 0
+    const atEnd = box.selectionStart === box.value.length
+    if (event.key === 'Backspace' && !box.value && at > 0) {
+      event.preventDefault()
+      boxes.current[FIELDS[at - 1].key]?.focus()
+    } else if (event.key === 'ArrowLeft' && atStart && at > 0) {
+      event.preventDefault()
+      boxes.current[FIELDS[at - 1].key]?.focus()
+    } else if (
+      (event.key === 'ArrowRight' && atEnd) ||
+      (['/', '.', '-', ' '].includes(event.key) && box.value && at < 2)
+    ) {
+      event.preventDefault()
+      boxes.current[FIELDS[at + 1]?.key]?.focus()
+    }
+  }
+
+  // The month reads as its name once it's unambiguous (03, 3, mar, f → Mar,
+  // …); a lone 1 waits for a second digit while it's being typed.
+  const shown = key => {
+    const m = key === 'month' && readMonth(parts.month)
+    if (!m || (focused === 'month' && !filled('month', parts.month)))
+      return parts[key]
+    return MONTHS[m - 1].slice(0, 3)
+  }
+
   async function submit(event) {
     event.preventDefault()
     if (pending || !selected) return
     const body = new FormData(event.currentTarget)
     const guess = iso(selected)
+    body.set('birthday', guess)
     setPending(true)
     setFailure(null)
     try {
@@ -218,6 +319,7 @@ export function BirthdayForm({ next, initialError }) {
     setPending(false)
   }
 
+  const message = error || invalid[problem]
   return (
     <form
       action='/api/listening/access'
@@ -226,58 +328,53 @@ export function BirthdayForm({ next, initialError }) {
       ref={formRef}
       onSubmit={submit}
     >
-      <input
-        type='hidden'
-        name='birthday'
-        value={selected ? iso(selected) : ''}
-      />
       <input type='hidden' name='next' value={next} />
-      <label id='birthday-label' htmlFor='birthday-trigger'>
-        When’s my birthday?
-      </label>
-      <button
-        type='button'
-        id='birthday-trigger'
+      <fieldset
         className='gate-date'
         data-rejected={failure === 'incorrect'}
-        disabled={pending}
-        aria-haspopup='dialog'
-        aria-expanded={open}
-        aria-controls={open ? 'birthday-calendar' : undefined}
-        aria-labelledby='birthday-label birthday-value'
-        aria-describedby={error ? 'gate-error' : undefined}
-        onClick={() => setOpen(true)}
+        aria-describedby={message ? 'gate-error' : undefined}
       >
-        {failure === 'incorrect' ? (
-          <CircleX size={19} aria-hidden='true' />
-        ) : (
-          <CalendarDays size={19} aria-hidden='true' />
-        )}
-        <span id='birthday-value' className={selected ? '' : 'placeholder'}>
-          {selected ? selected.toLocaleDateString('en-GB') : 'DD / MM / YYYY'}
-        </span>
-        <ChevronRight size={16} aria-hidden='true' />
-      </button>
-      {open && (
-        <CalendarDialog
-          selected={selected}
-          onClose={() => setOpen(false)}
-          onSelect={date => {
-            setSelected(date)
-            setFailure(null)
-            setOpen(false)
-          }}
-        />
-      )}
+        <legend>When’s my birthday?</legend>
+        <div className='gate-date-boxes'>
+          {FIELDS.map(({ key, label, placeholder, max }) => (
+            <label key={key}>
+              <input
+                ref={box => {
+                  boxes.current[key] = box
+                }}
+                value={shown(key)}
+                placeholder={placeholder}
+                inputMode='numeric'
+                autoComplete='off'
+                enterKeyHint={key === 'year' ? 'go' : 'next'}
+                maxLength={max}
+                aria-label={label}
+                aria-invalid={Boolean(problem) || failure === 'incorrect'}
+                disabled={pending}
+                onChange={event => update(key, event.target.value)}
+                onKeyDown={event => keyDown(event, key)}
+                onPaste={paste}
+                onFocus={event => {
+                  setFocused(key)
+                  // Typing into a filled box replaces what's there.
+                  event.target.select()
+                }}
+                onBlur={() => setFocused(null)}
+              />
+              <span aria-hidden='true'>{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className='gate-feedback' aria-live='polite'>
         {failure === 'incorrect' && (
           <span key={attempt} className='sr-only'>
             That date didn’t unlock music. Try another date.
           </span>
         )}
-        {error && (
+        {message && (
           <p id='gate-error' className='gate-error'>
-            {error}
+            {message}
           </p>
         )}
       </div>
@@ -294,324 +391,8 @@ export function BirthdayForm({ next, initialError }) {
         )}
       </button>
       <noscript>
-        <p className='gate-error'>
-          Please enable JavaScript to use the calendar.
-        </p>
+        <p className='gate-error'>Please enable JavaScript to enter the date.</p>
       </noscript>
     </form>
-  )
-}
-
-function CalendarDialog({ selected, onSelect, onClose }) {
-  const picker = useRef(null)
-  const today = new Date()
-  const [view, setView] = useState(
-    () => selected || new Date(today.getFullYear(), 0, 1)
-  )
-  const [focusedDay, setFocusedDay] = useState(selected?.getDate() || 1)
-  const [panel, setPanel] = useState('days')
-  const year = view.getFullYear()
-  const month = view.getMonth()
-  const count = new Date(year, month + 1, 0).getDate()
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7
-
-  useEffect(() => {
-    const dialog = picker.current
-    const previous = document.activeElement
-    dialog.showModal()
-    dialog.querySelector('[data-date][tabindex="0"]')?.focus()
-    return () => {
-      dialog.close()
-      previous?.focus({ preventScroll: true })
-    }
-  }, [])
-
-  function changeView(next) {
-    // Keep every month offered selectable, including after changing the year.
-    const bounded =
-      next > today ? new Date(today.getFullYear(), today.getMonth(), 1) : next
-    setView(bounded)
-    setFocusedDay(1)
-  }
-
-  function moveFocus(event, day) {
-    const weekday = (new Date(year, month, day).getDay() + 6) % 7
-    const steps = {
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -7,
-      ArrowDown: 7,
-      Home: -weekday,
-      End: 6 - weekday
-    }
-    const next =
-      event.key === 'PageUp' || event.key === 'PageDown'
-        ? new Date(
-            year,
-            month + (event.key === 'PageUp' ? -1 : 1),
-            Math.min(
-              day,
-              new Date(
-                year,
-                month + (event.key === 'PageUp' ? 0 : 2),
-                0
-              ).getDate()
-            )
-          )
-        : event.key in steps
-          ? new Date(year, month, day + steps[event.key])
-          : null
-    if (!next) return
-    event.preventDefault()
-    if (next > today || next.getFullYear() < 1900) return
-    setView(new Date(next.getFullYear(), next.getMonth(), 1))
-    setFocusedDay(next.getDate())
-    requestAnimationFrame(() =>
-      picker.current?.querySelector(`[data-date="${iso(next)}"]`)?.focus()
-    )
-  }
-
-  return (
-    <dialog
-      id='birthday-calendar'
-      className='gate-calendar'
-      aria-labelledby='calendar-title'
-      ref={picker}
-      onCancel={event => {
-        if (panel !== 'days') {
-          event.preventDefault()
-          const trigger =
-            panel === 'months' ? 'calendar-month' : 'calendar-year'
-          setPanel('days')
-          document.getElementById(trigger)?.focus({ preventScroll: true })
-        } else onClose()
-      }}
-      onKeyDown={event => {
-        if (event.key !== 'Tab') return
-        const controls = [
-          ...event.currentTarget.querySelectorAll('button, select')
-        ].filter(control => !control.disabled && control.tabIndex >= 0)
-        const index = controls.indexOf(document.activeElement)
-        event.preventDefault()
-        controls[
-          (index + (event.shiftKey ? -1 : 1) + controls.length) %
-            controls.length
-        ]?.focus()
-      }}
-      onClick={event => {
-        // The native dialog's backdrop is outside its bounds, but targets the dialog.
-        if (event.target !== event.currentTarget) return
-        const rect = event.currentTarget.getBoundingClientRect()
-        if (
-          event.clientX < rect.left ||
-          event.clientX > rect.right ||
-          event.clientY < rect.top ||
-          event.clientY > rect.bottom
-        )
-          onClose()
-      }}
-    >
-      <div className='gate-calendar-top'>
-        <h2 id='calendar-title'>Pick my birthdate</h2>
-        <button
-          type='button'
-          className='gate-calendar-close'
-          aria-label='Close calendar'
-          onClick={onClose}
-        >
-          <X size={19} />
-        </button>
-      </div>
-      <div className='gate-calendar-body'>
-        <div className='gate-calendar-head'>
-          <button
-            type='button'
-            aria-label='Previous month'
-            disabled={panel !== 'days' || (year === 1900 && month === 0)}
-            onClick={() => changeView(new Date(year, month - 1, 1))}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <div className='gate-calendar-selects'>
-            <button
-              type='button'
-              id='calendar-month'
-              aria-label={`Choose month, ${MONTHS[month]}`}
-              aria-expanded={panel === 'months'}
-              aria-controls='calendar-panel'
-              onClick={() => setPanel(panel === 'months' ? 'days' : 'months')}
-            >
-              {MONTHS[month]} <ChevronDown size={14} aria-hidden='true' />
-            </button>
-            <button
-              type='button'
-              id='calendar-year'
-              aria-label={`Choose year, ${year}`}
-              aria-expanded={panel === 'years'}
-              aria-controls='calendar-panel'
-              onClick={() => setPanel(panel === 'years' ? 'days' : 'years')}
-            >
-              {year} <ChevronDown size={14} aria-hidden='true' />
-            </button>
-          </div>
-          <button
-            type='button'
-            aria-label='Next month'
-            disabled={
-              panel !== 'days' ||
-              (year >= today.getFullYear() && month >= today.getMonth())
-            }
-            onClick={() => changeView(new Date(year, month + 1, 1))}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-        {panel === 'days' ? (
-          <div
-            id='calendar-panel'
-            className='gate-calendar-grid'
-            role='group'
-            aria-label={`${MONTHS[month]} ${year}`}
-          >
-            {WEEKDAYS.map(day => (
-              <span className='gate-weekday' key={day} aria-hidden='true'>
-                {day}
-              </span>
-            ))}
-            {Array.from({ length: 42 }, (_, index) => {
-              const day = index - offset + 1
-              if (day < 1 || day > count)
-                return (
-                  <span
-                    key={index}
-                    className='gate-calendar-empty'
-                    aria-hidden='true'
-                  />
-                )
-              const date = new Date(year, month, day)
-              const value = iso(date)
-              return (
-                <button
-                  key={index}
-                  type='button'
-                  data-date={value}
-                  tabIndex={day === focusedDay ? 0 : -1}
-                  aria-label={date.toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric'
-                  })}
-                  aria-pressed={Boolean(selected && iso(selected) === value)}
-                  aria-current={iso(today) === value ? 'date' : undefined}
-                  disabled={date > today}
-                  onFocus={() => setFocusedDay(day)}
-                  onClick={() => onSelect(date)}
-                  onKeyDown={event => moveFocus(event, day)}
-                >
-                  {day}
-                </button>
-              )
-            })}
-          </div>
-        ) : (
-          <CalendarChoices
-            key={panel}
-            kind={panel}
-            year={year}
-            month={month}
-            today={today}
-            onChoose={value => {
-              changeView(
-                new Date(
-                  panel === 'years' ? value : year,
-                  panel === 'months' ? value : month,
-                  1
-                )
-              )
-              const trigger =
-                panel === 'months' ? 'calendar-month' : 'calendar-year'
-              setPanel('days')
-              document.getElementById(trigger)?.focus({ preventScroll: true })
-            }}
-          />
-        )}
-      </div>
-    </dialog>
-  )
-}
-
-function CalendarChoices({ kind, year, month, today, onChoose }) {
-  const container = useRef(null)
-  const selected = kind === 'months' ? month : year
-  const [focused, setFocused] = useState(selected)
-  const values =
-    kind === 'months'
-      ? MONTHS.map((_, index) => index)
-      : Array.from(
-          { length: today.getFullYear() - 1899 },
-          (_, index) => today.getFullYear() - index
-        )
-
-  useEffect(() => {
-    const option = container.current.querySelector('[aria-pressed="true"]')
-    option?.focus({ preventScroll: true })
-    if (option)
-      container.current.scrollTop =
-        option.offsetTop -
-        container.current.clientHeight / 2 +
-        option.clientHeight / 2
-  }, [])
-
-  return (
-    <div
-      id='calendar-panel'
-      ref={container}
-      className={`gate-calendar-choices ${kind}`}
-      role='group'
-      aria-label={kind === 'months' ? 'Choose month' : 'Choose year'}
-      onKeyDown={event => {
-        const controls = [
-          ...event.currentTarget.querySelectorAll('button:not(:disabled)')
-        ]
-        const index = controls.indexOf(document.activeElement)
-        const columns = kind === 'months' ? 3 : 4
-        const step = {
-          ArrowLeft: -1,
-          ArrowRight: 1,
-          ArrowUp: -columns,
-          ArrowDown: columns
-        }[event.key]
-        const next =
-          event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? controls.length - 1
-              : step === undefined
-                ? null
-                : index + step
-        if (next === null) return
-        event.preventDefault()
-        controls[Math.max(0, Math.min(controls.length - 1, next))]?.focus()
-      }}
-    >
-      {values.map(value => (
-        <button
-          type='button'
-          key={value}
-          data-choice={value}
-          tabIndex={focused === value ? 0 : -1}
-          aria-pressed={selected === value}
-          disabled={
-            kind === 'months' &&
-            year === today.getFullYear() &&
-            value > today.getMonth()
-          }
-          onFocus={() => setFocused(value)}
-          onClick={() => onChoose(value)}
-        >
-          {kind === 'months' ? MONTHS[value].slice(0, 3) : value}
-        </button>
-      ))}
-    </div>
   )
 }

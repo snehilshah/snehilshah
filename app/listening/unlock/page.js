@@ -1,7 +1,4 @@
 import './unlock.css'
-import { readFile } from 'node:fs/promises'
-import path from 'node:path'
-import { backdrop, seedFrom, themeCss } from '../_lib/theme'
 import { BirthdayForm } from './BirthdayForm'
 
 export const metadata = {
@@ -9,39 +6,43 @@ export const metadata = {
   robots: { index: false, follow: false }
 }
 
-// Local decorative artwork only; no listening data is fetched before entry.
-// Worked out once per server, as the page itself renders per request.
-let art
-function gateArt() {
-  art ??= readFile(path.join(process.cwd(), 'public/music/cover/1.jpg'))
-    .then(async bytes => {
-      const [blur, seed] = await Promise.all([backdrop(bytes), seedFrom(bytes)])
-      return { blur, css: themeCss(seed, '#goonj') }
-    })
-    .catch(error => {
-      art = undefined
-      throw error
-    })
-  return art
-}
+// The level meter along the floor: each column's resting level and beat,
+// fixed (the same on every render) but uneven, like a real mix.
+const BARS = Array.from({ length: 32 }, (_, i) => ({
+  level: (0.3 + ((i * 37) % 55) / 100).toFixed(2),
+  delay: -((i * 0.31) % 1.9).toFixed(2),
+  speed: (0.9 + ((i * 13) % 7) / 10).toFixed(2)
+}))
+
+// The phone's browser bar matches the dark room.
+export const viewport = { themeColor: '#0f0d0c' }
 
 const first = value => (Array.isArray(value) ? value[0] : value)
 
 export default async function UnlockPage({ searchParams }) {
-  // Read on the server so the form is in the first paint, not swapped in after hydration.
-  const [{ blur, css }, params] = await Promise.all([gateArt(), searchParams])
+  const params = await searchParams
   return (
     <div className='goonj music-gate' id='goonj'>
-      <style>{css}</style>
-      <div className='goonj-backdrop gate-backdrop' aria-hidden='true'>
-        <div className='art' style={{ backgroundImage: `url(${blur})` }} />
-        <div className='gate-glow' />
-        <div className='scrim' />
-        <div className='grain' />
+      <div className='gate-stage' aria-hidden='true'>
+        <div className='gate-spot' />
+        <div className='gate-meter'>
+          {BARS.map((bar, i) => (
+            <i
+              key={i}
+              style={{
+                '--level': bar.level,
+                '--delay': `${bar.delay}s`,
+                '--speed': `${bar.speed}s`
+              }}
+            />
+          ))}
+        </div>
+        <div className='gate-grain' />
       </div>
       <header className='gate-header'>
         <a className='display' href='https://www.snehilshah.com'>
           Snehil Shah <span>/ music</span>
+          <i className='gate-on-air' aria-hidden='true' />
         </a>
       </header>
       <main className='gate-main'>
