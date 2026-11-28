@@ -8,10 +8,11 @@ import { TrackRow, TileGrid } from './rows'
 import { Bars, ListeningClock } from './charts'
 import { RangeSwitch } from './RangeSwitch'
 import { RANGES, entity, entityTop, imageBytes, imageUrl, recent } from '../_lib/goonj'
-import { count, date, duration, fullDate, listening, monthYear, month, plays, time, timeFigure } from '../_lib/format'
+import { count, date, duration, fullDate, listening, monthYear, month, plays, time, timeFigure, unit } from '../_lib/format'
 import { DEFAULT_RANGE, albumHref, artistHref } from '../_lib/paths'
 
 const ACTIVE = { artists: '/artists', albums: '/albums', tracks: '/tracks' }
+const LABEL = { artists: 'Artist', albums: 'Album', tracks: 'Song' }
 const ord = (n) => `${count(n)}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
 export async function EntityPage({ kind, entityKey }) {
@@ -24,10 +25,17 @@ export async function EntityPage({ kind, entityKey }) {
   const isArtist = kind === 'artists'
   const art = isArtist ? imageBytes('artist', e.key) : imageBytes('album', e.albumKey || e.key)
   const recentPlays = history?.items ?? []
+  const hasMeta = e.artist || (kind === 'tracks' && e.album) || e.year > 0 || e.durationMs > 0 || e.genre
+  // The header's one-line summary; the figures below carry the detail.
+  const summary = [
+    e.rank > 0 && `#${count(e.rank)} all time`,
+    e.trackCount > 0 && unit(e.trackCount, 'song'),
+    e.albumCount > 0 && unit(e.albumCount, 'album')
+  ].filter(Boolean)
 
   return (
     <Shell art={art} active={ACTIVE[kind]}>
-      <header className='mt-12 flex flex-col sm:flex-row sm:items-end gap-6 rise'>
+      <header className='mt-12 flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-8 rise'>
         <Art
           src={isArtist ? imageUrl('artist', e.key, 512) : imageUrl('album', e.albumKey || e.key, 512)}
           label={e.name}
@@ -35,28 +43,40 @@ export async function EntityPage({ kind, entityKey }) {
           className={`size-44 sm:size-52 shrink-0 shadow-2xl shadow-black/20 ${isArtist ? '' : 'rounded-[28px]'}`}
         />
         <div className='min-w-0'>
-          <h1 className='h1 break-words'>{e.name}</h1>
-          <p className='meta mt-2 text-[14px] flex flex-wrap gap-x-1.5'>
-            {e.artist &&
-              (e.artistKey ? (
-                <Link href={artistHref(e.artistKey)} className='hover:text-m-on-surface'>
-                  {e.artist}
-                </Link>
-              ) : (
-                <span>{e.artist}</span>
+          <p className='text-[12px] font-semibold uppercase tracking-[0.14em] text-m-on-surface-variant'>{LABEL[kind]}</p>
+          <h1 className='h1 break-words mt-2'>{e.name}</h1>
+          {hasMeta && (
+            <p className='meta mt-2 text-[14px] flex flex-wrap gap-x-1.5'>
+              {e.artist &&
+                (e.artistKey ? (
+                  <Link href={artistHref(e.artistKey)} className='hover:text-m-on-surface'>
+                    {e.artist}
+                  </Link>
+                ) : (
+                  <span>{e.artist}</span>
+                ))}
+              {kind === 'tracks' && e.album && (
+                <>
+                  <span>·</span>
+                  <Link href={albumHref(e.albumKey)} className='hover:text-m-on-surface'>
+                    {e.album}
+                  </Link>
+                </>
+              )}
+              {e.year > 0 && <span>· {e.year}</span>}
+              {e.durationMs > 0 && <span>· {duration(e.durationMs)}</span>}
+              {e.genre && <span>· {e.genre}</span>}
+            </p>
+          )}
+          {summary.length > 0 && (
+            <p className='meta mt-3 text-[14px] flex flex-wrap gap-x-1.5'>
+              {summary.map((x, i) => (
+                <span key={x}>{i > 0 ? `· ${x}` : x}</span>
               ))}
-            {kind === 'tracks' && e.album && (
-              <>
-                <span>·</span>
-                <Link href={albumHref(e.albumKey)} className='hover:text-m-on-surface'>
-                  {e.album}
-                </Link>
-              </>
-            )}
-            {e.year > 0 && <span>· {e.year}</span>}
-            {e.durationMs > 0 && <span>· {duration(e.durationMs)}</span>}
-            {e.genre && <span>· {e.genre}</span>}
-          </p>
+            </p>
+          )}
+          {/* Imported counts predate per-play history, so they'd make "since" wrong. */}
+          {e.months.length > 0 && !e.importedPlays && <p className='meta mt-1 text-[14px]'>Listening since {monthYear(e.months[0].start)}</p>}
         </div>
       </header>
 
