@@ -98,9 +98,9 @@ export const CodeBox = ({ code, language }) => (
 
 export const StyleBox = props => {
   return (
-    <div className='relative w-4/5 h-[100px] mx-auto overflow-hidden bg-[#ffe4c4] rounded-[15px] flex z-1 shadow-[0_0_30px_5px_rgba(0,0,0,0.2)]'>
-      <div className='relative z-5 w-full h-full flex items-center justify-center rounded-[15px] backdrop-filter backdrop-blur-2xl'>
-        <div className='font-product text-amber-950 text-base z-50 text-center p-4'>
+    <div className='relative w-4/5 min-h-[100px] mx-auto my-10 overflow-hidden bg-linear-to-r from-[#ffb84c] via-[#f266ab] to-[#2cd3e1] rounded-[15px] flex z-1 shadow-[0_0_30px_5px_rgba(0,0,0,0.2)]'>
+      <div className='relative z-5 w-full flex items-center justify-center rounded-[15px] backdrop-filter backdrop-blur-2xl'>
+        <div className='font-product text-amber-950 text-base leading-relaxed z-50 text-center px-8 py-6 [&_p]:m-0'>
           {props.children}
         </div>
       </div>

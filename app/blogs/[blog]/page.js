@@ -27,16 +27,18 @@ import '../blog-rework.css'
 export const dynamicParams = false
 export const dynamic = 'force-static'
 
-// give h2 headings stable ids matching the TOC slugs
-const H2 = ({ children }) => {
-  const text =
-    typeof children === 'string'
-      ? children
-      : Array.isArray(children)
-        ? children.filter(c => typeof c === 'string').join('')
+// The visible text of a heading, including components like <Standout text>.
+const textOf = node =>
+  typeof node === 'string' || typeof node === 'number'
+    ? String(node)
+    : Array.isArray(node)
+      ? node.map(textOf).join('')
+      : node?.props
+        ? (node.props.text ?? textOf(node.props.children))
         : ''
-  return <h2 id={slugify(text)}>{children}</h2>
-}
+
+// give h2 headings stable ids matching the TOC slugs
+const H2 = ({ children }) => <h2 id={slugify(textOf(children))}>{children}</h2>
 
 const components = {
   InfoBox,
