@@ -25,7 +25,7 @@ const projects = [
     accent: 'text-orange-200',
     bgColor: 'from-red-800 via-orange-800 to-stone-900',
     imagePath: Geet,
-    link: ''
+    link: 'https://music.snehilshah.com'
   },
   {
     title: 'Hyperspectral Imaging',
