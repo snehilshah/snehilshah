@@ -3,16 +3,16 @@
 // main site then redirects there.
 const LISTENING_HOST = process.env.LISTENING_HOST
 
-// The resume PDF lives in Vercel Blob (not in git) and is served at
-// resume.snehilshah.com through a rewrite, so the address stays on this
-// domain. Re-upload to the same pathname to update it (docs/DEVELOPMENT.md).
+// The resume PDF is built from resume/resume.md by a GitHub Action, stored in
+// Vercel Blob (not in git) and served at resume.snehilshah.com through a
+// rewrite, so the address stays on this domain (see resume/README.md).
 const RESUME_HOST = 'resume.snehilshah.com'
 const RESUME_URL =
-  'https://ptxr8pnbbznecgcu.public.blob.vercel-storage.com/SnehilShahResume.pdf'
+  'https://ptxr8pnbbznecgcu.public.blob.vercel-storage.com/Snehil-Shah-Resume.pdf'
 const onResumeHost = [{ type: 'host', value: RESUME_HOST }]
 const resumeRewrites = [
   { source: '/', has: onResumeHost, destination: RESUME_URL },
-  { source: '/:file(SnehilShahResume.pdf|resume.pdf)', has: onResumeHost, destination: RESUME_URL }
+  { source: '/:file(Snehil-Shah-Resume.pdf|SnehilShahResume.pdf|resume.pdf)', has: onResumeHost, destination: RESUME_URL }
 ]
 
 /** @type {import('next').NextConfig} */

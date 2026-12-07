@@ -1,0 +1,50 @@
+name: Resume
+
+# Builds resume/resume.md into a PDF, checks it, and uploads it to the Vercel
+# Blob behind resume.snehilshah.com. The website itself is not redeployed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - resume/**
+      - .github/workflows/resume.yml
+  pull_request:
+    paths:
+      - resume/**
+  workflow_dispatch:
+
+concurrency:
+  group: resume
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: 0.15.1
+      - name: Install poppler (pdftotext, pdfinfo, pdffonts)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - run: pnpm install --frozen-lockfile
+      - name: Build and check
+        if: github.event_name == 'pull_request'
+        run: pnpm resume
+      - name: Build, check and publish
+        if: github.event_name != 'pull_request'
+        run: pnpm resume:publish
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Snehil-Shah-Resume
+          path: resume/.build/Snehil-Shah-Resume.pdf

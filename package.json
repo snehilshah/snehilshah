@@ -19,7 +19,9 @@
     "start": "next start",
     "test:music-access": "node --conditions=react-server --test tests/music-access.test.js tests/music-alert.test.js",
     "lint": "eslint . --report-unused-disable-directives",
-    "prettier": "prettier --write ."
+    "prettier": "prettier --write .",
+    "resume": "node resume/build.mjs",
+    "resume:publish": "node resume/build.mjs --publish"
   },
   "dependencies": {
     "@material/material-color-utilities": "^0.4.0",
@@ -44,6 +46,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
+    "@vercel/blob": "^2.9.0",
     "eslint": "^10.16.0",
     "eslint-config-next": "16.5.0",
     "postcss": "^8.5.34",

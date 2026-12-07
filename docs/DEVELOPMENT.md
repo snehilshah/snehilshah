@@ -13,20 +13,11 @@ production build. Commit `pnpm-lock.yaml` when dependencies change.
 
 ## Resume
 
-The resume PDF is not in git. It lives in the `snehilshah-files` Vercel Blob
-store (public, `bom1`), and `resume.snehilshah.com` serves it through a rewrite
-in `next.config.js`. `snehilshah.com/resume` and the old
-`/SnehilShahResume.pdf` redirect there. To update it, overwrite the same blob
-(the token is in `.env.local` after `vercel env pull`):
-
-```sh
-set -a; . ./.env.local; set +a
-vercel blob put "path/to/Snehil Shah Resume.pdf" --access public \
-  --pathname SnehilShahResume.pdf --cache-control-max-age 3600 \
-  --allow-overwrite true --rw-token "$BLOB_READ_WRITE_TOKEN"
-```
-
-Browsers may keep the old copy for up to an hour (`max-age=3600`).
+The resume is written in `resume/resume.md`. Pushing a change to `resume/`
+runs the **Resume** GitHub Action, which builds the PDF with Typst, checks it
+and uploads it to the `snehilshah-files` Vercel Blob store; it is served at
+`resume.snehilshah.com`. The website is not redeployed for resume-only
+changes (`vercel.json`). Details in `resume/README.md`.
 
 ## Music pages
 

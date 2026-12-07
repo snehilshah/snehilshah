@@ -42,3 +42,5 @@ next-env.d.ts
 
 # The resume is served from Vercel Blob (see docs/DEVELOPMENT.md)
 /public/*.pdf
+/resume/.build/
+/resume/.fonts/
