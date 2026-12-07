@@ -1,9 +1,9 @@
 # syntax=docker.io/docker/dockerfile:1
 
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 
 FROM base AS build-base
-RUN npm install -g pnpm@12.18.0
+RUN npm install -g pnpm@12.26.0
 
 # Install dependencies only when needed
 FROM build-base AS deps
