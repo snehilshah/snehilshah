@@ -30,7 +30,7 @@ const SocialBar = () => {
       id: 1,
       icon: <LinkedinLogo className={iconClass} />,
       text: 'Linkedin',
-      href: 'https://www.linkedin.com/in/snehil-shah-7794a9209/'
+      href: 'https://www.linkedin.com/in/snehilshah/'
     },
     {
       id: 2,

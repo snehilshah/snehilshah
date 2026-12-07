@@ -6,7 +6,7 @@ I love to talk about latest bleeding technologies on my <a href="https://www.sne
 </p>
 <p align="center">
  <a href="https://snehilshah.com" target="_blank"><img alt="" src="https://img.shields.io/badge/Portfolio-000?logo=archlinux&logoColor=0d9488&style=for-the-badge" style="vertical-align:center" /></a>
-<a href="https://linkedin.com/in/VishwaGauravIn" target="_blank"><img alt="" src="https://img.shields.io/badge/LinkedIn-000?logo=linkedin&logoColor=0A66C2&style=for-the-badge" style="vertical-align:center" /></a>
+<a href="https://www.linkedin.com/in/snehilshah/" target="_blank"><img alt="" src="https://img.shields.io/badge/LinkedIn-000?logo=linkedin&logoColor=0A66C2&style=for-the-badge" style="vertical-align:center" /></a>
 <a href="https://stackoverflow.com/users/8958122/snehil-shah" target="_blank"><img alt="" src="https://img.shields.io/badge/StackOverflow-000?logo=stackoverflow&logoColor=f59e0b&style=for-the-badge" style="vertical-align:center" /></a>
 <a href="https://twitter.com/snehil_shah27" target="_blank"><img alt="" src="https://img.shields.io/badge/Twitter-000?logo=Twitter&logoColor=1DA1F2&style=for-the-badge" style="vertical-align:center" /></a>
 </p>
