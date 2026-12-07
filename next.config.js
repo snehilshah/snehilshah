@@ -3,6 +3,18 @@
 // main site then redirects there.
 const LISTENING_HOST = process.env.LISTENING_HOST
 
+// The resume PDF lives in Vercel Blob (not in git) and is served at
+// resume.snehilshah.com through a rewrite, so the address stays on this
+// domain. Re-upload to the same pathname to update it (docs/DEVELOPMENT.md).
+const RESUME_HOST = 'resume.snehilshah.com'
+const RESUME_URL =
+  'https://ptxr8pnbbznecgcu.public.blob.vercel-storage.com/SnehilShahResume.pdf'
+const onResumeHost = [{ type: 'host', value: RESUME_HOST }]
+const resumeRewrites = [
+  { source: '/', has: onResumeHost, destination: RESUME_URL },
+  { source: '/:file(SnehilShahResume.pdf|resume.pdf)', has: onResumeHost, destination: RESUME_URL }
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
@@ -18,10 +30,11 @@ const nextConfig = {
       { source: `${from}/:section(artists|albums|tracks)`, has: [...has, range], destination: '/listening/:section/by-range/:range' },
       { source: `${from}/history`, has: [...has, before], destination: '/listening/history/before/:before' }
     ]
-    if (!LISTENING_HOST) return { beforeFiles: cached('/listening') }
+    if (!LISTENING_HOST) return { beforeFiles: [...resumeRewrites, ...cached('/listening')] }
     const onHost = [{ type: 'host', value: LISTENING_HOST }]
     return {
       beforeFiles: [
+        ...resumeRewrites,
         ...cached('', onHost),
         { source: '/', has: onHost, destination: '/listening' },
         { source: '/:path((?!_next/|api/|fonts/|favicon|listening(?:/|$)).*)', has: onHost, destination: '/listening/:path' }
@@ -31,9 +44,17 @@ const nextConfig = {
   async redirects() {
     // The old player moved into the music section.
     const player = { source: '/music/player', destination: LISTENING_HOST ? `https://${LISTENING_HOST}/player` : '/listening/player', permanent: true }
-    if (!LISTENING_HOST) return [player]
+    // Old and short resume links on the main site.
+    const resume = ['/SnehilShahResume.pdf', '/resume'].map(source => ({
+      source,
+      missing: onResumeHost,
+      destination: `https://${RESUME_HOST}/`,
+      permanent: false
+    }))
+    if (!LISTENING_HOST) return [player, ...resume]
     return [
       player,
+      ...resume,
       { source: '/listening', missing: [{ type: 'host', value: LISTENING_HOST }], destination: `https://${LISTENING_HOST}/`, permanent: false },
       { source: '/listening/:path*', missing: [{ type: 'host', value: LISTENING_HOST }], destination: `https://${LISTENING_HOST}/:path*`, permanent: false }
     ]

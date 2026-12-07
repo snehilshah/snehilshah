@@ -48,7 +48,7 @@ const SocialBar = () => {
       id: 4,
       icon: <UserRound aria-hidden='true' className={iconClass} />,
       text: 'Resume',
-      href: '/SnehilShahResume.pdf'
+      href: 'https://resume.snehilshah.com'
     }
   ]
 

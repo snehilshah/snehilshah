@@ -39,3 +39,6 @@ next-env.d.ts
 .vscode
 .idea
 .env*
+
+# The resume is served from Vercel Blob (see docs/DEVELOPMENT.md)
+/public/*.pdf
