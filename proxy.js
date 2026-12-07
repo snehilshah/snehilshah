@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import {
   MUSIC_COOKIE,
+  MUSIC_GATE,
   musicBase,
   musicDestination,
   onMusicHost,
@@ -16,7 +17,9 @@ export function proxy(request) {
 
   const unlockedPage =
     pathname === '/unlock' || pathname === '/listening/unlock'
-  const hasAccess = validMusicSession(request.cookies.get(MUSIC_COOKIE)?.value)
+  // With the gate off everyone has access, and the unlock page sends them on.
+  const hasAccess =
+    !MUSIC_GATE || validMusicSession(request.cookies.get(MUSIC_COOKIE)?.value)
   if (unlockedPage && hasAccess) {
     const response = NextResponse.redirect(
       new URL(

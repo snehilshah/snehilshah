@@ -1,5 +1,7 @@
 import './listening.css'
 import { bricolage, productSans } from '@/styles/music-fonts'
+import { MUSIC_GATE } from '@/lib/music-access'
+import { VisitBeacon } from './_components/VisitBeacon'
 
 export const metadata = {
   title: { default: 'Music · Snehil Shah', template: '%s · Music · Snehil Shah' },
@@ -15,5 +17,10 @@ export const viewport = {
 }
 
 export default function ListeningLayout({ children }) {
-  return <div className={`${productSans.variable} ${bricolage.variable}`}>{children}</div>
+  return (
+    <div className={`${productSans.variable} ${bricolage.variable}`}>
+      {!MUSIC_GATE && <VisitBeacon />}
+      {children}
+    </div>
+  )
 }

@@ -8,7 +8,7 @@ import {
   musicDestination,
   SESSION_SECONDS
 } from '@/lib/music-access'
-import { requestDetails, sendAttemptAlert } from '@/lib/music-alert'
+import { requestDetails, sendMusicAlert } from '@/lib/music-alert'
 
 // Best-effort per-instance throttling. Use an edge/WAF rate limit as well for
 // distributed deployments; this memory is not shared between instances.
@@ -78,7 +78,7 @@ export async function POST(request) {
     const details = requestDetails(request)
     const client = form.get('client')
     after(() =>
-      sendAttemptAlert({
+      sendMusicAlert({
         outcome: error || 'unlocked',
         guess: typeof birthday === 'string' ? birthday : undefined,
         next,

@@ -1,9 +1,9 @@
 # Development
 
-Use Node.js 24 (see `.nvmrc`) and pnpm 12.18.0, pinned in `package.json`.
+Use Node.js 26 (see `.nvmrc`) and pnpm 12.26.0, pinned in `package.json`.
 
 ```sh
-npm install --global pnpm@12.18.0
+npm install --global pnpm@12.26.0
 pnpm install --frozen-lockfile
 pnpm dev
 ```
@@ -11,65 +11,62 @@ pnpm dev
 Run `pnpm lint` and `pnpm build` before pushing. Use `pnpm start` to serve a
 production build. Commit `pnpm-lock.yaml` when dependencies change.
 
-## Private music page
+## Music pages
 
-The music host and every `/listening` route require a signed access cookie.
-Visitors pick Snehil's birthday in a themed calendar; successful access lasts
-seven days. **Lock music** in the footer clears access. The date is checked only
-on the server and is never included in the browser bundle or access cookie.
-Month and year choices use themed grids. Incorrect dates stay on the same
-screen with a small shake (or a static indicator for reduced motion), and a
-valid cookie skips the unlock screen even after restarting the browser.
-This is a personal privacy gate: anyone who knows the birthday can enter.
+The music host and every `/listening` route are open to everyone (no index:
+pages send `noindex` and private, uncacheable headers). The server's
+listening-data cache stays available.
 
-Set these server environment variables locally in `.env.local` and on the
-production service (including the runtime environment for Docker):
+### Visit emails
 
-```dotenv
-MUSIC_BIRTHDATE=YYYY-MM-DD
-MUSIC_SESSION_SECRET=<a random secret of at least 32 characters>
-# Existing host setting, if serving music at its own domain:
-LISTENING_HOST=music.snehilshah.com
-```
-
-Generate a secret with `openssl rand -hex 32`. Keep both access variables
-server-only; never use a `NEXT_PUBLIC_` prefix or commit `.env.local`. Missing
-configuration keeps the gate locked. Rotating the secret revokes all sessions. To sign
-everyone out without a new secret, bump `VERSION` in `lib/music-access.js`.
-The proxy checks page requests, including navigation/prefetch payloads, before
-the existing cached pages are served. Browser/CDN responses are private and
-uncacheable; the server's listening-data cache remains available.
-
-Run `pnpm test:music-access` for session and return-path checks. Preview at
-`/listening/unlock` locally, or `/unlock` on the configured music host. The form
-has a best-effort limit of ten submissions per IP per 15 minutes per server
-instance. For multiple instances, configure a shared rate limit at the reverse
-proxy/WAF and ensure it overwrites the client IP header. This gate covers this
-website only. The Goonj API (goonj.snehilshah.com/v1/...) and audio storage
-are hosted separately and stay public: anyone who calls the API directly can
-read the listening data.
-
-### Attempt emails
-
-Every birthday attempt (right or wrong, and the first one past the guess limit)
-emails the owner through Resend, after the response is sent. Each email has
-what is known about the visitor: IP, ISP/ASN, reverse DNS and city-level
-location (from the hosting edge and [ipwho.is](https://ipwho.is), falling back
-to ipinfo.io), VPN signs (device vs IP timezone, hosting providers), device,
-OS, browser, screen, GPU, client hints, earlier wrong guesses in that visit,
-time on the page, and a random per-browser ID with a visit count (kept in
-`localStorage`). Location is IP-based only; visitors see no prompt. Each server
-instance sends at most 40 emails an hour.
+When someone opens the music pages, a small beacon in the music layout posts
+what the browser reports about itself to `/api/listening/visit`, which emails
+the owner through Resend after the response is sent. A `music_visit` cookie
+limits this to one email per browser every 6 hours, and each server instance
+sends at most 40 emails an hour. Each email has what is known about the
+visitor: IP, ISP/ASN, reverse DNS and city-level location (from the hosting
+edge and [ipwho.is](https://ipwho.is), falling back to ipinfo.io), VPN signs
+(device vs IP timezone, hosting providers), device, OS, browser, screen, GPU,
+client hints, the page they landed on, and a random per-browser ID with a
+page-load count (kept in `localStorage`). Location is IP-based only; visitors
+see no prompt. Visitors who don't run JavaScript send nothing.
 
 ```dotenv
 RESEND_API_KEY=<Resend API key>
 MUSIC_ALERT_TO=you@example.com          # comma-separated for several
-MUSIC_ALERT_FROM="Music gate <music@snehilshah.com>"   # a Resend-verified domain
+MUSIC_ALERT_FROM="Music <music@snehilshah.com>"   # a Resend-verified domain
 MUSIC_ALERT_TIMEZONE=Asia/Kolkata       # optional, for the time in the email
+# Existing host setting, if serving music at its own domain:
+LISTENING_HOST=music.snehilshah.com
 ```
 
-Without `RESEND_API_KEY` or `MUSIC_ALERT_TO`, no emails are sent and the gate
-works as before.
+Without `RESEND_API_KEY` or `MUSIC_ALERT_TO`, no emails are sent.
+
+### Birthday gate (dormant)
+
+The old birthday gate is still in the code but switched off with
+`MUSIC_GATE = false` in `lib/music-access.js`. While it is off, the visit
+beacon runs, the footer's **Lock music** button is hidden, and `/unlock`
+(`/listening/unlock`) redirects to the music home. Nothing calls the unlock
+page, `/api/listening/access` or the session helpers.
+
+To bring it back, set `MUSIC_GATE = true` and configure:
+
+```dotenv
+MUSIC_BIRTHDATE=YYYY-MM-DD
+MUSIC_SESSION_SECRET=<a random secret of at least 32 characters>
+```
+
+With the gate on, every music page needs a signed seven-day access cookie, set
+by entering the birthday (checked only on the server). Every attempt, right or
+wrong, sends the same email (plus the guesses and time on the page) instead of
+the visit email. Missing configuration keeps the gate locked; rotating the
+secret or bumping `VERSION` in `lib/music-access.js` signs everyone out. The
+form allows ten submissions per IP per 15 minutes per server instance.
+
+Run `pnpm test:music-access` for the session, return-path and email checks.
+The Goonj API (goonj.snehilshah.com/v1/...) and audio storage are hosted
+separately and are public either way.
 
 ## Dependencies and Docker
 

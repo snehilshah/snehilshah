@@ -88,3 +88,25 @@ test('alerts escape what visitors send', () => {
   assert.match(text, /device clock is Europe\/London, IP is Asia\/Kolkata/)
   assert.match(html, /google\.com\/maps\?q=19\.07%2C72\.88/)
 })
+
+test('visit alerts name the page and skip the gate rows', () => {
+  const alert = composeAlert({
+    outcome: 'visited',
+    next: '/listening/artists',
+    details: {
+      at: Date.UTC(2026, 11, 7, 12),
+      ip: '49.36.1.1',
+      userAgent: PIXEL,
+      edge: { city: 'Pune' },
+      hints: {},
+      privacy: ''
+    },
+    client: clientDetails(JSON.stringify({ visitor: 'abc123', visits: 3 }))
+  })
+  assert.match(alert.subject, /^👀 Someone opened your music · Pune · Pixel 8/)
+  const { text } = renderAlert(alert)
+  assert.match(text, /^VISIT$/m)
+  assert.match(text, /Landed on: \/listening\/artists/)
+  assert.match(text, /Page loads in this browser: 3/)
+  assert.equal(/Result:|Guessed:/.test(text), false)
+})
